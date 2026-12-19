@@ -37,7 +37,7 @@
   @media (min-width: 640px) { .controls input { flex: 1; min-width: 200px; } .controls select { flex: 0 1 auto; } }
   main { padding: 6px 10px 80px; }
 
-  .film { border-bottom: 1px solid var(--line); }
+  .film { border-bottom: 1px solid var(--line); scroll-margin-top: 170px; }
   .row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; cursor: pointer; }
   .row:hover { background: var(--card); }
   .rank { width: 28px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; font-size: 13px; }
@@ -88,6 +88,40 @@
     .detail img { max-width: 260px; margin: 0 auto; display: block; }
   }
 
+  .tabs { display: flex; gap: 6px; margin: 0 0 10px; }
+  .tab { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: 600 14px system-ui; cursor: pointer; }
+  .tab.on { background: var(--text); color: #111; border-color: var(--text); }
+  .badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--line); color: var(--text); font-size: 12px; margin-left: 4px; }
+  .tab.on .badge { background: #111; color: #fff; }
+  body.seen .people, body.seen .summary { display: none; }
+
+  .scores { display: flex; gap: 6px; flex-shrink: 0; }
+  .score { width: 62px; border-radius: 9px; padding: 5px 4px; text-align: center; border: 1.5px solid var(--line); }
+  .score .sn { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score .sv { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .score.a { border-color: rgba(245,197,24,.5); } .score.a .sn, .score.a .sv { color: var(--a); }
+  .score.b { border-color: rgba(79,195,247,.5); } .score.b .sn, .score.b .sv { color: var(--b); }
+  .score.nr .sv { font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 0 3px; }
+  .score.no { border-style: dashed; border-color: var(--line); opacity: .55; }
+  .score.no .sn { color: var(--muted); } .score.no .sv { font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 0 3px; }
+  .avgtag { color: var(--both); font-weight: 700; }
+  #recent { display: none; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 14px; }
+  body.seen #recent { display: grid; }
+  @media (max-width: 640px) { #recent { grid-template-columns: 1fr; } }
+  .rcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; border-top: 3px solid var(--line); }
+  .rcard.a { border-top-color: var(--a); } .rcard.b { border-top-color: var(--b); }
+  .rcard h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .rcard.a h3 b { color: var(--a); } .rcard.b h3 b { color: var(--b); }
+  .ritems { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .ritem { cursor: pointer; min-width: 0; }
+  .ritem .pw { position: relative; }
+  .ritem img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 8px; background: var(--card2); display: block; }
+  .ritem .rs { position: absolute; right: 5px; bottom: 5px; padding: 2px 7px; border-radius: 8px; font-weight: 800; font-size: 15px; color: #111; }
+  .rcard.a .rs { background: var(--a); } .rcard.b .rs { background: var(--b); }
+  .ritem .rt { font-size: 12.5px; font-weight: 600; margin-top: 5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ritem .rw { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .rempty { color: var(--muted); font-size: 13px; padding: 14px 0; }
+  .dtogs { margin-top: 10px; } .dtogs .togs { flex-direction: row; }
   .empty { text-align: center; color: var(--muted); padding: 40px 0; }
   footer { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 20px 0; }
   footer button, footer label { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
@@ -99,6 +133,10 @@
 <header>
   <div class="wrap">
     <h1>IMDb <span>Top 250</span> Takip <em id="sync" class="sync">● Yerel</em></h1>
+    <nav class="tabs">
+      <button class="tab" data-view="all">Top 250 Listesi</button>
+      <button class="tab" data-view="seen">İzlediklerimiz <span class="badge" id="seenCount">0</span></button>
+    </nav>
     <div class="people">
       <div class="person pa">
         <div class="pname" id="nameA"></div>
@@ -121,6 +159,13 @@
     </div>
     <div class="controls">
       <input id="q" type="search" placeholder="Film ara…">
+      <select id="who" hidden>
+        <option value="any">Hepsi</option>
+        <option value="both">İkimizin de izledikleri</option>
+        <option value="a"></option>
+        <option value="b"></option>
+        <option value="rated">Sadece puanlananlar</option>
+      </select>
       <select id="filter">
         <option value="all">Hepsi</option>
         <option value="none">Hiçbirimiz izlemedik</option>
@@ -134,6 +179,8 @@
         <option value="rank">IMDb sırası</option>
         <option value="ra"></option>
         <option value="rb"></option>
+        <option value="avg">Ortak puanımız</option>
+        <option value="recent">Son işaretlenen</option>
         <option value="year">Yıl (yeni → eski)</option>
       </select>
     </div>
@@ -141,6 +188,7 @@
 </header>
 
 <main class="wrap">
+  <section id="recent"></section>
   <div id="list"></div>
   <footer>
     <button id="exportBtn">⬇ Yedek indir</button>
@@ -198,7 +246,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 
 // ---- Veri ----
 const KEY = "top250-takip-v1";
-const blank = () => ({ a: {}, b: {}, ra: {}, rb: {} });
+// a/b: izlendi (zaman), ra/rb: puan, ta/tb: puan verilme zamanı
+const blank = () => ({ a: {}, b: {}, ra: {}, rb: {}, ta: {}, tb: {} });
 let state = blank();
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 
@@ -208,7 +257,7 @@ const SLUG2ID = {};
 for (const f of FILMS) { SLUG2ID[slug(f.title + " " + f.year)] = f.id; if (f.orig) SLUG2ID[slug(f.orig + " " + f.year)] = f.id; }
 function migrate(s) {
   let changed = false;
-  for (const p of ["a", "b", "ra", "rb"]) {
+  for (const p of ["a", "b", "ra", "rb", "ta", "tb"]) {
     s[p] = s[p] || {};
     for (const k of Object.keys(s[p])) {
       if (k.startsWith("tt")) continue;
@@ -260,14 +309,14 @@ function apply(changes) {
 }
 function toggleWatched(p, id) {
   const r = "r" + p;
-  if (state[p][id]) apply([[p, id, null], [r, id, null]]); // izlenmedi yapınca puanı da sil
+  if (state[p][id]) apply([[p, id, null], [r, id, null], ["t" + p, id, null]]); // izlenmedi yapınca puanı da sil
   else apply([[p, id, Date.now()]]);
 }
 function setRating(p, id, n) {
   const r = "r" + p;
-  if (n == null) return apply([[r, id, null]]);
+  if (n == null) return apply([[r, id, null], ["t" + p, id, null]]);
   n = Math.min(10, Math.max(1, Math.round(n * 10) / 10));
-  apply([[r, id, n], ...(state[p][id] ? [] : [[p, id, Date.now()]])]); // puan verince izlendi say
+  apply([[r, id, n], ["t" + p, id, Date.now()], ...(state[p][id] ? [] : [[p, id, Date.now()]])]); // puan verince izlendi say
 }
 function replaceAll(ns) {
   migrate(ns); state = Object.assign(blank(), ns); saveLocal();
@@ -288,6 +337,8 @@ function labels() {
   o[5].text = `${NAMES.a} izlemedi`; o[6].text = `${NAMES.b} izlemedi`;
   const s = $("sort").options;
   s[1].text = `${NAMES.a}'in puanı`; s[2].text = `${NAMES.b}'un puanı`;
+  const w = $("who").options;
+  w[2].text = `${NAMES.a}'in izledikleri`; w[3].text = `${NAMES.b}'un izledikleri`;
 }
 
 function stats() {
@@ -300,6 +351,7 @@ function stats() {
   $("barA").style.width = (A / TOTAL * 100) + "%"; $("barB").style.width = (B / TOTAL * 100) + "%";
   $("sBoth").textContent = both; $("sNone").textContent = none;
   $("sOnlyA").textContent = A - both; $("sOnlyB").textContent = B - both;
+  $("seenCount").textContent = TOTAL - none;
   for (const p of ["a", "b"]) {
     const vals = Object.keys(state["r" + p]).filter(id => BYID[id]).map(id => state["r" + p][id]);
     $("avg" + p.toUpperCase()).textContent = vals.length
@@ -341,18 +393,95 @@ function detail(f) {
       </div>
       <p class="plot">${esc(f.plot)}</p>
       <a class="imdb" href="https://www.imdb.com/title/${f.id}/" target="_blank" rel="noopener">IMDb sayfasını aç ↗</a>
+      ${view === "seen" ? `<div class="dtogs">${togs(f)}</div>` : ""}
       ${scale("a", f)}
       ${scale("b", f)}
     </div>
   </div>`;
 }
 
+// ---- Sekmeler ----
+let view = location.hash === "#izlediklerimiz" ? "seen" : "all";
+function setView(v) {
+  view = v; openId = null;
+  history.replaceState(null, "", v === "seen" ? "#izlediklerimiz" : location.pathname);
+  document.body.classList.toggle("seen", v === "seen");
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === v));
+  $("filter").hidden = v === "seen"; $("who").hidden = v !== "seen";
+  render(); window.scrollTo(0, 0);
+}
+document.querySelector(".tabs").addEventListener("click", e => { const t = e.target.closest(".tab"); if (t) setView(t.dataset.view); });
+
+const avgOf = id => { const v = [state.ra[id], state.rb[id]].filter(x => x); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0; };
+const lastMark = id => Math.max(state.a[id] || 0, state.b[id] || 0);
+
+function togs(f) {
+  const a = !!state.a[f.id], b = !!state.b[f.id];
+  return `<div class="togs">
+    <button class="tog a${a ? " on" : ""}" data-act="watch" data-p="a" title="${esc(NAMES.a)} ${a ? "izledi" : "izlemedi"}"><span class="dot">${a ? "✓" : ""}</span><span class="nm">${esc(NAMES.a)}</span></button>
+    <button class="tog b${b ? " on" : ""}" data-act="watch" data-p="b" title="${esc(NAMES.b)} ${b ? "izledi" : "izlemedi"}"><span class="dot">${b ? "✓" : ""}</span><span class="nm">${esc(NAMES.b)}</span></button>
+  </div>`;
+}
+function score(p, f) {
+  const w = !!state[p][f.id], r = state["r" + p][f.id];
+  const cls = !w ? "no" : r ? "" : "nr";
+  const val = !w ? "izlemedi" : r ? fmt(r) : "puan yok";
+  return `<div class="score ${p} ${cls}"><div class="sn">${esc(NAMES[p])}</div><div class="sv">${val}</div></div>`;
+}
+
+// ---- Son puanlanan 3 film (kişi başı) ----
+function ago(t) {
+  const d = Math.floor((Date.now() - t) / 86400000);
+  if (d <= 0) return "bugün";
+  if (d === 1) return "dün";
+  if (d < 30) return d + " gün önce";
+  if (d < 365) return Math.floor(d / 30) + " ay önce";
+  return Math.floor(d / 365) + " yıl önce";
+}
+function renderRecent() {
+  const box = $("recent");
+  if (view !== "seen") { box.innerHTML = ""; return; }
+  box.innerHTML = ["a", "b"].map(p => {
+    const r = "r" + p, t = "t" + p;
+    const when = id => state[t][id] || state[p][id] || 0; // eski puanlarda izlenme zamanı
+    const last = Object.keys(state[r]).filter(id => BYID[id]).sort((x, y) => when(y) - when(x)).slice(0, 3);
+    const items = last.map(id => {
+      const f = BYID[id];
+      return `<div class="ritem" data-go="${id}">
+        <div class="pw"><img loading="lazy" src="${img(f.poster, 300)}" alt=""><span class="rs">${fmt(state[r][id])}</span></div>
+        <div class="rt">${esc(f.title)}</div>
+        <div class="rw">${ago(when(id))}</div>
+      </div>`;
+    }).join("");
+    return `<div class="rcard ${p}"><h3><b>${esc(NAMES[p])}</b> · son puanladıkları</h3>
+      ${last.length ? `<div class="ritems">${items}</div>` : `<div class="rempty">Henüz puan verilmiş film yok.</div>`}</div>`;
+  }).join("");
+}
+$("recent").addEventListener("click", e => {
+  const it = e.target.closest("[data-go]");
+  if (!it) return;
+  $("who").value = "any"; $("q").value = "";
+  openId = it.dataset.go; render();
+  const el = listEl.querySelector(`.film[data-id="${openId}"]`);
+  if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector("header").offsetHeight - 8);
+});
+
 function render() {
+  renderRecent();
   const q = norm($("q").value.trim());
-  const fl = $("filter").value, so = $("sort").value;
+  const fl = $("filter").value, so = $("sort").value, who = $("who").value;
   let rows = FILMS.filter(f => {
     const a = !!state.a[f.id], b = !!state.b[f.id];
     if (q && !norm(f.title + " " + f.orig).includes(q) && !String(f.year).includes(q)) return false;
+    if (view === "seen") {
+      switch (who) {
+        case "both": return a && b;
+        case "a": return a;
+        case "b": return b;
+        case "rated": return !!(state.ra[f.id] || state.rb[f.id]);
+        default: return a || b;
+      }
+    }
     switch (fl) {
       case "none": return !a && !b;
       case "both": return a && b;
@@ -363,11 +492,25 @@ function render() {
       default: return true;
     }
   });
-  if (so === "ra" || so === "rb") rows = rows.slice().sort((x, y) => (state[so][y.id] || 0) - (state[so][x.id] || 0) || x.rank - y.rank);
-  if (so === "year") rows = rows.slice().sort((x, y) => y.year - x.year || x.rank - y.rank);
+  const by = fn => rows.slice().sort((x, y) => fn(y) - fn(x) || x.rank - y.rank);
+  if (so === "ra" || so === "rb") rows = by(f => state[so][f.id] || 0);
+  if (so === "avg") rows = by(f => avgOf(f.id));
+  if (so === "recent") rows = by(f => lastMark(f.id));
+  if (so === "year") rows = by(f => f.year);
 
-  listEl.innerHTML = rows.length ? rows.map(f => {
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="empty">${view === "seen" && !q ? "Henüz burada film yok. Top 250 listesinden izlediklerinizi işaretleyin." : "Bu filtrede film yok."}</div>`;
+    return;
+  }
+  listEl.innerHTML = rows.map(f => {
     const a = !!state.a[f.id], b = !!state.b[f.id], ra = state.ra[f.id], rb = state.rb[f.id];
+    const avg = avgOf(f.id);
+    const right = view === "seen"
+      ? `<div class="scores">${score("a", f)}${score("b", f)}</div>`
+      : togs(f);
+    const chips = view === "seen"
+      ? (ra && rb ? `<div class="meta">Ortalama: <span class="avgtag">${fmt(avg)}</span></div>` : "")
+      : (ra || rb ? `<div class="chips">${ra ? `<span class="chip a">${esc(NAMES.a)} ${fmt(ra)}</span>` : ""}${rb ? `<span class="chip b">${esc(NAMES.b)} ${fmt(rb)}</span>` : ""}</div>` : "");
     return `<div class="film${a && b ? " both" : ""}" data-id="${f.id}">
       <div class="row" data-act="open">
         <div class="rank">${f.rank}</div>
@@ -375,16 +518,13 @@ function render() {
         <div class="info">
           <div class="title">${esc(f.title)}</div>
           <div class="meta">${f.year} · ${dur(f.min)} · <span class="star">★</span> ${f.imdb.toFixed(1)}</div>
-          ${ra || rb ? `<div class="chips">${ra ? `<span class="chip a">${esc(NAMES.a)} ${fmt(ra)}</span>` : ""}${rb ? `<span class="chip b">${esc(NAMES.b)} ${fmt(rb)}</span>` : ""}</div>` : ""}
+          ${chips}
         </div>
-        <div class="togs">
-          <button class="tog a${a ? " on" : ""}" data-act="watch" data-p="a" title="${esc(NAMES.a)} ${a ? "izledi" : "izlemedi"}"><span class="dot">${a ? "✓" : ""}</span><span class="nm">${esc(NAMES.a)}</span></button>
-          <button class="tog b${b ? " on" : ""}" data-act="watch" data-p="b" title="${esc(NAMES.b)} ${b ? "izledi" : "izlemedi"}"><span class="dot">${b ? "✓" : ""}</span><span class="nm">${esc(NAMES.b)}</span></button>
-        </div>
+        ${right}
       </div>
       ${openId === f.id ? detail(f) : ""}
     </div>`;
-  }).join("") : `<div class="empty">Bu filtrede film yok.</div>`;
+  }).join("");
 }
 
 listEl.addEventListener("click", e => {
@@ -414,6 +554,7 @@ listEl.addEventListener("change", e => {
 $("q").addEventListener("input", render);
 $("filter").addEventListener("change", render);
 $("sort").addEventListener("change", render);
+$("who").addEventListener("change", render);
 
 $("exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify(state, null, 1)], { type: "application/json" });
@@ -437,7 +578,7 @@ $("resetBtn").onclick = () => {
   replaceAll(blank()); stats(); render();
 };
 
-labels(); stats(); render();
+labels(); stats(); setView(view);
 connect();
 </script>
 </body>
