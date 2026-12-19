@@ -51,9 +51,16 @@
   .chip { font-size: 11.5px; padding: 1px 6px; border-radius: 10px; font-weight: 600; }
   .chip.a { background: rgba(245,197,24,.15); color: var(--a); }
   .chip.b { background: rgba(79,195,247,.15); color: var(--b); }
-  .tog { width: 40px; height: 34px; border-radius: 8px; border: 1.5px solid var(--line); background: transparent; color: var(--muted); font-weight: 700; cursor: pointer; flex-shrink: 0; font-size: 13px; }
-  .tog.a.on { background: var(--a); border-color: var(--a); color: #111; }
-  .tog.b.on { background: var(--b); border-color: var(--b); color: #111; }
+  .togs { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+  .tog { display: flex; align-items: center; gap: 6px; width: 86px; height: 28px; padding: 0 8px; border-radius: 14px;
+    border: 1.5px dashed var(--line); background: transparent; color: var(--muted); font: 600 12px system-ui; cursor: pointer; transition: all .15s; }
+  .tog .dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; flex-shrink: 0; display: grid; place-items: center; font-size: 10px; line-height: 1; }
+  .tog .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tog.a:hover { border-color: var(--a); color: var(--a); } .tog.b:hover { border-color: var(--b); color: var(--b); }
+  .tog.on { border-style: solid; color: #111; }
+  .tog.a.on { background: var(--a); border-color: var(--a); }
+  .tog.b.on { background: var(--b); border-color: var(--b); }
+  .tog.on .dot { background: #111; border-color: #111; color: #fff; }
 
   .detail { display: grid; grid-template-columns: 200px 1fr; gap: 16px; padding: 6px 6px 16px 42px; }
   .detail img { width: 100%; border-radius: 8px; background: var(--card2); aspect-ratio: 2/3; object-fit: cover; }
@@ -63,19 +70,22 @@
   .facts b { color: var(--star); font-size: 18px; }
   .plot { color: #c9ccd4; margin: 0 0 12px; }
   .imdb { color: var(--b); font-size: 13px; }
-  .rate { margin-top: 12px; }
-  .rate .who { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
-  .rate.a .who { color: var(--a); } .rate.b .who { color: var(--b); }
-  .scale { display: flex; gap: 4px; flex-wrap: wrap; }
-  .scale button { width: 32px; height: 32px; border-radius: 7px; border: 1.5px solid var(--line); background: transparent; color: var(--muted); font-weight: 700; cursor: pointer; font-size: 13px; padding: 0; }
-  .rate.a .scale button.on { background: var(--a); border-color: var(--a); color: #111; }
-  .rate.b .scale button.on { background: var(--b); border-color: var(--b); color: #111; }
-  .rate.a .scale button.fill { border-color: rgba(245,197,24,.6); color: var(--a); }
-  .rate.b .scale button.fill { border-color: rgba(79,195,247,.6); color: var(--b); }
+  .rate { margin-top: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; max-width: 420px; }
+  .rate .top { display: flex; align-items: baseline; justify-content: space-between; }
+  .rate .who { font-weight: 700; font-size: 14px; }
+  .rate.a .who, .rate.a .val { color: var(--a); } .rate.b .who, .rate.b .val { color: var(--b); }
+  .rate .val { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .rate .val small { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .rate.unset .val { color: var(--muted); font-size: 15px; font-weight: 600; }
+  .rrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .rrow input[type=range] { flex: 1; height: 28px; cursor: pointer; }
+  .rate.a input[type=range] { accent-color: var(--a); } .rate.b input[type=range] { accent-color: var(--b); }
+  .rate.unset input[type=range] { opacity: .45; }
+  .step { width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--line); background: transparent; color: var(--text); font-size: 18px; font-weight: 700; cursor: pointer; padding: 0; flex-shrink: 0; }
+  .clear { background: none; border: none; color: var(--muted); font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
   @media (max-width: 600px) {
     .detail { grid-template-columns: 1fr; padding-left: 6px; }
     .detail img { max-width: 260px; margin: 0 auto; display: block; }
-    .scale button { width: calc((100% - 36px) / 10); height: 34px; }
   }
 
   .empty { text-align: center; color: var(--muted); padding: 40px 0; }
@@ -255,8 +265,9 @@ function toggleWatched(p, id) {
 }
 function setRating(p, id, n) {
   const r = "r" + p;
-  if (state[r][id] === n) apply([[r, id, null]]);           // aynı puana tekrar basınca kaldır
-  else apply([[r, id, n], ...(state[p][id] ? [] : [[p, id, Date.now()]])]); // puan verince izlendi say
+  if (n == null) return apply([[r, id, null]]);
+  n = Math.min(10, Math.max(1, Math.round(n * 10) / 10));
+  apply([[r, id, n], ...(state[p][id] ? [] : [[p, id, Date.now()]])]); // puan verince izlendi say
 }
 function replaceAll(ns) {
   migrate(ns); state = Object.assign(blank(), ns); saveLocal();
@@ -298,11 +309,21 @@ function stats() {
 
 const norm = s => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "");
 
+const fmt = n => (Math.round(n * 10) / 10).toFixed(1);
 function scale(p, f) {
-  const cur = state["r" + p][f.id] || 0;
-  let h = "";
-  for (let n = 1; n <= 10; n++) h += `<button data-act="rate" data-p="${p}" data-n="${n}" class="${n === cur ? "on" : n < cur ? "fill" : ""}">${n}</button>`;
-  return `<div class="rate ${p}"><div class="who">${esc(NAMES[p])}${cur ? ` · ${cur}/10` : ""}</div><div class="scale">${h}</div></div>`;
+  const cur = state["r" + p][f.id];
+  return `<div class="rate ${p}${cur ? "" : " unset"}" data-p="${p}">
+    <div class="top">
+      <span class="who">${esc(NAMES[p])}</span>
+      <span class="val">${cur ? `${fmt(cur)}<small> / 10</small>` : "Puan yok"}</span>
+    </div>
+    <div class="rrow">
+      <button class="step" data-act="step" data-d="-0.1" aria-label="Azalt">−</button>
+      <input type="range" min="1" max="10" step="0.1" value="${cur || 5}" aria-label="${esc(NAMES[p])} puanı">
+      <button class="step" data-act="step" data-d="0.1" aria-label="Artır">+</button>
+    </div>
+    ${cur ? `<button class="clear" data-act="clear">Puanı sil</button>` : ""}
+  </div>`;
 }
 
 function detail(f) {
@@ -345,7 +366,6 @@ function render() {
   if (so === "ra" || so === "rb") rows = rows.slice().sort((x, y) => (state[so][y.id] || 0) - (state[so][x.id] || 0) || x.rank - y.rank);
   if (so === "year") rows = rows.slice().sort((x, y) => y.year - x.year || x.rank - y.rank);
 
-  const iA = NAMES.a[0], iB = NAMES.b[0];
   listEl.innerHTML = rows.length ? rows.map(f => {
     const a = !!state.a[f.id], b = !!state.b[f.id], ra = state.ra[f.id], rb = state.rb[f.id];
     return `<div class="film${a && b ? " both" : ""}" data-id="${f.id}">
@@ -355,10 +375,12 @@ function render() {
         <div class="info">
           <div class="title">${esc(f.title)}</div>
           <div class="meta">${f.year} · ${dur(f.min)} · <span class="star">★</span> ${f.imdb.toFixed(1)}</div>
-          ${ra || rb ? `<div class="chips">${ra ? `<span class="chip a">${esc(NAMES.a)} ${ra}</span>` : ""}${rb ? `<span class="chip b">${esc(NAMES.b)} ${rb}</span>` : ""}</div>` : ""}
+          ${ra || rb ? `<div class="chips">${ra ? `<span class="chip a">${esc(NAMES.a)} ${fmt(ra)}</span>` : ""}${rb ? `<span class="chip b">${esc(NAMES.b)} ${fmt(rb)}</span>` : ""}</div>` : ""}
         </div>
-        <button class="tog a${a ? " on" : ""}" data-act="watch" data-p="a" title="${esc(NAMES.a)} izledi">${a ? "✓" : iA}</button>
-        <button class="tog b${b ? " on" : ""}" data-act="watch" data-p="b" title="${esc(NAMES.b)} izledi">${b ? "✓" : iB}</button>
+        <div class="togs">
+          <button class="tog a${a ? " on" : ""}" data-act="watch" data-p="a" title="${esc(NAMES.a)} ${a ? "izledi" : "izlemedi"}"><span class="dot">${a ? "✓" : ""}</span><span class="nm">${esc(NAMES.a)}</span></button>
+          <button class="tog b${b ? " on" : ""}" data-act="watch" data-p="b" title="${esc(NAMES.b)} ${b ? "izledi" : "izlemedi"}"><span class="dot">${b ? "✓" : ""}</span><span class="nm">${esc(NAMES.b)}</span></button>
+        </div>
       </div>
       ${openId === f.id ? detail(f) : ""}
     </div>`;
@@ -371,8 +393,23 @@ listEl.addEventListener("click", e => {
   const id = el.closest(".film").dataset.id;
   const act = el.dataset.act;
   if (act === "watch") toggleWatched(el.dataset.p, id);
-  else if (act === "rate") setRating(el.dataset.p, id, +el.dataset.n);
+  else if (act === "step") {
+    const p = el.closest(".rate").dataset.p;
+    setRating(p, id, (state["r" + p][id] || 5) + parseFloat(el.dataset.d));
+  }
+  else if (act === "clear") setRating(el.closest(".rate").dataset.p, id, null);
   else if (act === "open") { openId = openId === id ? null : id; render(); }
+});
+// kaydırıcı: sürüklerken değeri göster, bırakınca kaydet
+listEl.addEventListener("input", e => {
+  if (e.target.type !== "range") return;
+  const box = e.target.closest(".rate");
+  box.classList.remove("unset");
+  box.querySelector(".val").innerHTML = `${fmt(+e.target.value)}<small> / 10</small>`;
+});
+listEl.addEventListener("change", e => {
+  if (e.target.type !== "range") return;
+  setRating(e.target.closest(".rate").dataset.p, e.target.closest(".film").dataset.id, +e.target.value);
 });
 $("q").addEventListener("input", render);
 $("filter").addEventListener("change", render);
