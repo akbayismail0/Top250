@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top 250 Takip</title>
+<style>
+  :root {
+    --bg: #111318; --card: #1a1d24; --line: #2a2e38; --text: #e8e9ec; --muted: #8b90a0;
+    --a: #f5c518; --b: #4fc3f7; --both: #7ed957;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(17,19,24,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); padding: 14px 16px 10px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { margin: 0 0 10px; font-size: 20px; }
+  h1 span { color: var(--a); }
+  .people { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .person { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .person input { background: transparent; border: none; color: var(--text); font: 600 15px system-ui; width: 100%; padding: 0; outline: none; }
+  .person input:focus { border-bottom: 1px dashed var(--muted); }
+  .count { font-size: 22px; font-weight: 700; margin-top: 2px; }
+  .count small { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .bar div { height: 100%; width: 0; transition: width .3s; }
+  .pa .count, .pa input { color: var(--a); } .pa .bar div { background: var(--a); }
+  .pb .count, .pb input { color: var(--b); } .pb .bar div { background: var(--b); }
+  .summary { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .summary b { color: var(--text); }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .controls input, .controls select { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+  .controls input { flex: 1; min-width: 160px; }
+  main { padding: 8px 16px 80px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+  .rank { width: 34px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .title { flex: 1; min-width: 0; }
+  .title a { color: var(--text); text-decoration: none; }
+  .title a:hover { text-decoration: underline; }
+  .year { color: var(--muted); font-size: 13px; margin-left: 4px; }
+  .row.both .title a { color: var(--both); }
+  .tog { width: 42px; height: 34px; border-radius: 8px; border: 1.5px solid var(--line); background: transparent; color: var(--muted); font-weight: 700; cursor: pointer; flex-shrink: 0; font-size: 13px; }
+  .tog.a.on { background: var(--a); border-color: var(--a); color: #111; }
+  .tog.b.on { background: var(--b); border-color: var(--b); color: #111; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  footer { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 20px 0; }
+  footer button, footer label { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+  footer .danger { color: #ff7b7b; }
+  .note { text-align: center; color: var(--muted); font-size: 12px; }
+  .sync { font: 500 12px system-ui; color: var(--muted); font-style: normal; margin-left: 8px; vertical-align: middle; }
+  .sync.on { color: var(--both); } .sync.err { color: #ff7b7b; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>IMDb <span>Top 250</span> Takip <em id="sync" class="sync">● Yerel</em></h1>
+    <div class="people">
+      <div class="person pa">
+        <input id="nameA" maxlength="20" title="İsmi değiştirmek için tıkla">
+        <div class="count"><span id="cntA">0</span> <small>/ 250</small></div>
+        <div class="bar"><div id="barA"></div></div>
+      </div>
+      <div class="person pb">
+        <input id="nameB" maxlength="20" title="İsmi değiştirmek için tıkla">
+        <div class="count"><span id="cntB">0</span> <small>/ 250</small></div>
+        <div class="bar"><div id="barB"></div></div>
+      </div>
+    </div>
+    <div class="summary">
+      <span>İkiniz de: <b id="sBoth">0</b></span>
+      <span>Sadece <span class="lA"></span>: <b id="sOnlyA">0</b></span>
+      <span>Sadece <span class="lB"></span>: <b id="sOnlyB">0</b></span>
+      <span>Hiçbiriniz: <b id="sNone">0</b></span>
+    </div>
+    <div class="controls">
+      <input id="q" type="search" placeholder="Film ara…">
+      <select id="filter">
+        <option value="all">Hepsi</option>
+        <option value="none">Hiçbirimiz izlemedik</option>
+        <option value="both">İkimiz de izledik</option>
+        <option value="onlyA">Sadece A izledi</option>
+        <option value="onlyB">Sadece B izledi</option>
+        <option value="notA">A izlemedi</option>
+        <option value="notB">B izlemedi</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="list"></div>
+  <footer>
+    <button id="exportBtn">⬇ Yedek indir</button>
+    <label>⬆ Yedek yükle<input id="importFile" type="file" accept=".json" hidden></label>
+    <button id="resetBtn" class="danger">Sıfırla</button>
+  </footer>
+  <p class="note" id="note">İşaretler bu tarayıcıda otomatik kaydedilir.</p>
+</main>
+
+<script>
+// ====== SENKRON AYARLARI ======
+// Firebase konsolundaki "firebaseConfig" nesnesini buraya yapıştırın.
+// Boş bırakılırsa site sadece bu cihazda (yerel) çalışır.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDfQ-zcC6XGkSG53d9vVrEfNgPzOgYo5M0",
+  authDomain: "imdb-top-250-519f2.firebaseapp.com",
+  projectId: "imdb-top-250-519f2",
+  storageBucket: "imdb-top-250-519f2.firebasestorage.app",
+  messagingSenderId: "286934352064",
+  appId: "1:286934352064:web:0498c53bd8f44df49eed25"
+};
+const ODA = "kardesler-7q4m2x9k"; // ortak listenin adı; Firestore kurallarıyla aynı olmalı
+// ==============================
+
+const RAW = `The Shawshank Redemption|1994
+The Godfather|1972
+The Dark Knight|2008
+The Godfather Part II|1974
+12 Angry Men|1957
+The Lord of the Rings: The Return of the King|2003
+Schindler's List|1993
+Pulp Fiction|1994
+The Lord of the Rings: The Fellowship of the Ring|2001
+The Good, the Bad and the Ugly|1966
+Forrest Gump|1994
+The Lord of the Rings: The Two Towers|2002
+Fight Club|1999
+Inception|2010
+Star Wars: Episode V - The Empire Strikes Back|1980
+The Matrix|1999
+Goodfellas|1990
+Interstellar|2014
+One Flew Over the Cuckoo's Nest|1975
+Se7en|1995
+It's a Wonderful Life|1946
+The Silence of the Lambs|1991
+Seven Samurai|1954
+Saving Private Ryan|1998
+City of God|2002
+The Green Mile|1999
+Life Is Beautiful|1997
+Terminator 2: Judgment Day|1991
+Star Wars: Episode IV - A New Hope|1977
+Back to the Future|1985
+Spirited Away|2001
+The Pianist|2002
+Parasite|2019
+Psycho|1960
+Gladiator|2000
+The Lion King|1994
+Léon: The Professional|1994
+The Departed|2006
+American History X|1998
+Whiplash|2014
+The Prestige|2006
+Harakiri|1962
+Grave of the Fireflies|1988
+The Usual Suspects|1995
+Casablanca|1942
+Cinema Paradiso|1988
+The Intouchables|2011
+Modern Times|1936
+Alien|1979
+Rear Window|1954
+Once Upon a Time in the West|1968
+Django Unchained|2012
+City Lights|1931
+Apocalypse Now|1979
+Memento|2000
+WALL·E|2008
+Raiders of the Lost Ark|1981
+The Lives of Others|2006
+Avengers: Infinity War|2018
+Spider-Man: Across the Spider-Verse|2023
+Sunset Boulevard|1950
+Paths of Glory|1957
+The Shining|1980
+The Great Dictator|1940
+Witness for the Prosecution|1957
+Aliens|1986
+Inglourious Basterds|2009
+The Dark Knight Rises|2012
+Oldboy|2003
+American Beauty|1999
+Coco|2017
+Amadeus|1984
+Toy Story|1995
+Dr. Strangelove|1964
+Braveheart|1995
+Avengers: Endgame|2019
+Good Will Hunting|1997
+Joker|2019
+Das Boot|1981
+Princess Mononoke|1997
+Your Name.|2016
+High and Low|1963
+3 Idiots|2009
+Once Upon a Time in America|1984
+Singin' in the Rain|1952
+Capernaum|2018
+Requiem for a Dream|2000
+Toy Story 3|2010
+Come and See|1985
+Star Wars: Episode VI - Return of the Jedi|1983
+Eternal Sunshine of the Spotless Mind|2004
+2001: A Space Odyssey|1968
+Reservoir Dogs|1992
+The Hunt|2012
+Lawrence of Arabia|1962
+Citizen Kane|1941
+M|1931
+North by Northwest|1959
+Ikiru|1952
+Vertigo|1958
+Amélie|2001
+The Apartment|1960
+A Clockwork Orange|1971
+Double Indemnity|1944
+Full Metal Jacket|1987
+Scarface|1983
+Hamilton|2020
+Incendies|2010
+Heat|1995
+Up|2009
+To Kill a Mockingbird|1962
+The Sting|1973
+A Separation|2011
+Indiana Jones and the Last Crusade|1989
+Metropolis|1927
+Die Hard|1988
+L.A. Confidential|1997
+Snatch|2000
+Bicycle Thieves|1948
+Taxi Driver|1976
+Downfall|2004
+Dangal|2016
+1917|2019
+For a Few Dollars More|1965
+Batman Begins|2005
+The Kid|1921
+Some Like It Hot|1959
+The Father|2020
+All About Eve|1950
+The Wolf of Wall Street|2013
+Green Book|2018
+Judgment at Nuremberg|1961
+Ran|1985
+Casino|1995
+The Truman Show|1998
+Pan's Labyrinth|2006
+There Will Be Blood|2007
+Unforgiven|1992
+The Sixth Sense|1999
+Shutter Island|2010
+A Beautiful Mind|2001
+Jurassic Park|1993
+Yojimbo|1961
+The Treasure of the Sierra Madre|1948
+Monty Python and the Holy Grail|1975
+The Great Escape|1963
+No Country for Old Men|2007
+Kill Bill: Vol. 1|2003
+Spider-Man: Into the Spider-Verse|2018
+Rashomon|1950
+The Thing|1982
+Finding Nemo|2003
+The Elephant Man|1980
+Chinatown|1974
+Raging Bull|1980
+V for Vendetta|2005
+Gone with the Wind|1939
+Lock, Stock and Two Smoking Barrels|1998
+Inside Out|2015
+Dial M for Murder|1954
+The Secret in Their Eyes|2009
+Howl's Moving Castle|2004
+Oppenheimer|2023
+The Bridge on the River Kwai|1957
+Three Billboards Outside Ebbing, Missouri|2017
+Trainspotting|1996
+Prisoners|2013
+Warrior|2011
+Fargo|1996
+Gran Torino|2008
+My Neighbor Totoro|1988
+Catch Me If You Can|2002
+Million Dollar Baby|2004
+Children of Heaven|1997
+Blade Runner|1982
+The Gold Rush|1925
+Before Sunrise|1995
+12 Years a Slave|2013
+Klaus|2019
+Harry Potter and the Deathly Hallows: Part 2|2011
+Ben-Hur|1959
+On the Waterfront|1954
+The Grand Budapest Hotel|2014
+Gone Girl|2014
+Wild Strawberries|1957
+The General|1926
+The Third Man|1949
+In the Name of the Father|1993
+Barry Lyndon|1975
+The Deer Hunter|1978
+Hacksaw Ridge|2016
+Sherlock Jr.|1924
+Memories of Murder|2003
+Wild Tales|2014
+Mr. Smith Goes to Washington|1939
+Mad Max: Fury Road|2015
+Mary and Max|2009
+How to Train Your Dragon|2010
+The Seventh Seal|1957
+Room|2015
+Jaws|1975
+Ford v Ferrari|2019
+Monsters, Inc.|2001
+Tokyo Story|1953
+Dead Poets Society|1989
+The Wages of Fear|1953
+Rocky|1976
+Hotel Rwanda|2004
+Pirates of the Caribbean: The Curse of the Black Pearl|2003
+Platoon|1986
+Ratatouille|2007
+The Passion of Joan of Arc|1928
+Spotlight|2015
+Rush|2013
+Network|1976
+The Terminator|1984
+Stand by Me|1986
+Logan|2017
+Into the Wild|2007
+The Exorcist|1973
+Before Sunset|2004
+Groundhog Day|1993
+The Best Years of Our Lives|1946
+The Incredibles|2004
+The Grapes of Wrath|1940
+La Haine|1995
+Hachi: A Dog's Tale|2009
+Pather Panchali|1955
+The Battle of Algiers|1966
+Amores Perros|2000
+Rebecca|1940
+Cool Hand Luke|1967
+The Handmaiden|2016
+Nausicaä of the Valley of the Wind|1984
+The 400 Blows|1959
+Persona|1966
+Life of Brian|1979
+It Happened One Night|1934
+Dune: Part Two|2024
+The Help|2011
+Aladdin|1992
+Gandhi|1982
+Drishyam|2015
+Paris, Texas|1984
+Dersu Uzala|1975
+The Iron Giant|1999
+Andhadhun|2018
+A Silent Voice|2016
+Jai Bhim|2021
+Fanny and Alexander|1982`;
+
+// Film anahtarı: "The Dark Knight|2008" -> "the-dark-knight-2008"
+const slug = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const FILMS = RAW.trim().split("\n").map((l, i) => {
+  const [title, year] = l.split("|");
+  return { id: slug(title + " " + year), rank: i + 1, title, year };
+});
+const TOTAL = FILMS.length;
+const KEY = "top250-takip-v1";
+const DEFAULTS = () => ({ nameA: "Ben", nameB: "Kardeşim", a: {}, b: {} });
+
+let state = DEFAULTS();
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+// eski sürümdeki "Başlık|Yıl" anahtarlarını yeni biçime çevir
+for (const p of ["a", "b"]) {
+  for (const k of Object.keys(state[p])) {
+    if (k.includes("|")) { state[p][slug(k.replace("|", " "))] = state[p][k]; delete state[p][k]; }
+  }
+}
+const saveLocal = () => localStorage.setItem(KEY, JSON.stringify(state));
+saveLocal();
+
+// ---- Senkron (Firebase Firestore) ----
+let remote = null; // { ref, updateDoc, setDoc, deleteField, FieldPath }
+const syncEl = () => document.getElementById("sync");
+function setSync(text, cls) { const e = syncEl(); e.textContent = "● " + text; e.className = "sync " + (cls || ""); }
+
+async function connect() {
+  if (!FIREBASE_CONFIG.projectId) return;
+  setSync("Bağlanıyor…");
+  try {
+    const V = "10.12.2";
+    const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+    const fs = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+    const db = fs.getFirestore(initializeApp(FIREBASE_CONFIG));
+    const ref = fs.doc(db, "takip", ODA);
+    remote = { ref, updateDoc: fs.updateDoc, setDoc: fs.setDoc, deleteField: fs.deleteField, FieldPath: fs.FieldPath };
+    document.getElementById("note").textContent = "İşaretler ikinizin cihazında anlık olarak senkronize edilir.";
+    fs.onSnapshot(ref, { includeMetadataChanges: true }, snap => {
+      if (!snap.exists()) { fs.setDoc(ref, state); return; } // ilk açılışta yerel veriyi yükle
+      state = Object.assign(DEFAULTS(), snap.data());
+      saveLocal();
+      if (document.activeElement !== $("nameA")) $("nameA").value = state.nameA;
+      if (document.activeElement !== $("nameB")) $("nameB").value = state.nameB;
+      setSync(snap.metadata.hasPendingWrites ? "Kaydediliyor…" : "Senkron", "on");
+      labels(); stats(); render();
+    }, err => { console.error(err); setSync("Bağlantı hatası", "err"); });
+  } catch (err) {
+    console.error(err); setSync("Bağlantı hatası", "err");
+  }
+}
+
+function toggle(p, id) {
+  const val = state[p][id] ? null : Date.now();
+  if (val) state[p][id] = val; else delete state[p][id];
+  saveLocal(); stats(); render();
+  if (remote) remote.updateDoc(remote.ref, new remote.FieldPath(p, id), val || remote.deleteField())
+    .catch(e => { console.error(e); setSync("Kaydedilemedi", "err"); });
+}
+let nameTimer;
+function pushNames() {
+  saveLocal();
+  if (!remote) return;
+  clearTimeout(nameTimer);
+  nameTimer = setTimeout(() => remote.updateDoc(remote.ref, { nameA: state.nameA, nameB: state.nameB }).catch(console.error), 600);
+}
+function replaceAll(newState) {
+  state = newState; saveLocal();
+  if (remote) remote.setDoc(remote.ref, state).catch(console.error);
+}
+
+const $ = id => document.getElementById(id);
+const listEl = $("list");
+
+function labels() {
+  document.querySelectorAll(".lA").forEach(e => e.textContent = state.nameA);
+  document.querySelectorAll(".lB").forEach(e => e.textContent = state.nameB);
+  const opt = $("filter").options;
+  opt[3].text = `Sadece ${state.nameA} izledi`;
+  opt[4].text = `Sadece ${state.nameB} izledi`;
+  opt[5].text = `${state.nameA} izlemedi`;
+  opt[6].text = `${state.nameB} izlemedi`;
+}
+
+function stats() {
+  let A = 0, B = 0, both = 0, none = 0;
+  for (const f of FILMS) {
+    const a = !!state.a[f.id], b = !!state.b[f.id];
+    A += a; B += b; both += a && b; none += !a && !b;
+  }
+  $("cntA").textContent = A; $("cntB").textContent = B;
+  $("barA").style.width = (A / TOTAL * 100) + "%";
+  $("barB").style.width = (B / TOTAL * 100) + "%";
+  $("sBoth").textContent = both; $("sNone").textContent = none;
+  $("sOnlyA").textContent = A - both; $("sOnlyB").textContent = B - both;
+  document.querySelectorAll(".count small").forEach(s => s.textContent = "/ " + TOTAL);
+}
+
+const norm = s => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+function render() {
+  const q = norm($("q").value.trim());
+  const fl = $("filter").value;
+  const rows = FILMS.filter(f => {
+    const a = !!state.a[f.id], b = !!state.b[f.id];
+    if (q && !norm(f.title).includes(q) && !String(f.year).includes(q)) return false;
+    switch (fl) {
+      case "none": return !a && !b;
+      case "both": return a && b;
+      case "onlyA": return a && !b;
+      case "onlyB": return b && !a;
+      case "notA": return !a;
+      case "notB": return !b;
+      default: return true;
+    }
+  });
+  const iA = state.nameA.charAt(0).toLocaleUpperCase("tr") || "A";
+  const iB = state.nameB.charAt(0).toLocaleUpperCase("tr") || "B";
+  listEl.innerHTML = rows.length ? rows.map(f => {
+    const a = !!state.a[f.id], b = !!state.b[f.id];
+    const url = "https://www.imdb.com/find/?q=" + encodeURIComponent(f.title + " " + f.year);
+    return `<div class="row${a && b ? " both" : ""}" data-id="${f.id.replace(/"/g, "&quot;")}">
+      <div class="rank">${f.rank}</div>
+      <div class="title"><a href="${url}" target="_blank" rel="noopener">${f.title}</a><span class="year">${f.year}</span></div>
+      <button class="tog a${a ? " on" : ""}" data-p="a" title="${state.nameA}">${a ? "✓" : iA}</button>
+      <button class="tog b${b ? " on" : ""}" data-p="b" title="${state.nameB}">${b ? "✓" : iB}</button>
+    </div>`;
+  }).join("") : `<div class="empty">Bu filtrede film yok.</div>`;
+}
+
+listEl.addEventListener("click", e => {
+  const btn = e.target.closest(".tog");
+  if (!btn) return;
+  toggle(btn.dataset.p, btn.closest(".row").dataset.id);
+});
+
+for (const k of ["A", "B"]) {
+  const inp = $("name" + k);
+  inp.value = state["name" + k];
+  inp.addEventListener("input", () => {
+    state["name" + k] = inp.value.trim() || (k === "A" ? "Ben" : "Kardeşim");
+    pushNames(); labels(); render();
+  });
+}
+$("q").addEventListener("input", render);
+$("filter").addEventListener("change", render);
+
+$("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "top250-yedek-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+};
+$("importFile").onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data.a || !data.b) throw 0;
+    const ns = Object.assign(DEFAULTS(), data);
+    for (const p of ["a", "b"]) for (const k of Object.keys(ns[p]))
+      if (k.includes("|")) { ns[p][slug(k.replace("|", " "))] = ns[p][k]; delete ns[p][k]; }
+    replaceAll(ns); $("nameA").value = state.nameA; $("nameB").value = state.nameB;
+    labels(); stats(); render();
+    alert("Yedek yüklendi.");
+  } catch { alert("Bu dosya geçerli bir yedek değil."); }
+  e.target.value = "";
+};
+$("resetBtn").onclick = () => {
+  if (!confirm("Tüm işaretler silinsin mi? (İkinizin listesi de silinir, isimler kalır)")) return;
+  replaceAll(Object.assign(state, { a: {}, b: {} })); stats(); render();
+};
+
+labels(); stats(); render();
+connect();
+</script>
+</body>
+</html>
