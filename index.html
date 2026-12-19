@@ -609,6 +609,24 @@ $("resetBtn").onclick = () => {
 
 labels(); stats(); setView(view);
 connect();
+
+// ---- Otomatik güncelleme ----
+// Ana ekran uygulaması eski sürümü önbellekten açabilir. Açılışta ve uygulamaya her dönüşte
+// sitenin güncel halini önbelleksiz indirip sürüm numarasını karşılaştırır; yeniyse kendini yeniler.
+const BUILD = "20261219210254";
+async function checkUpdate() {
+  try {
+    const html = await fetch(location.pathname + "?surum=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "");
+    const m = html.match(/const BUILD = "(\d+)"/);
+    if (!m || m[1] === BUILD) return;
+    if (sessionStorage.getItem("top250-guncellendi") === m[1]) return; // aynı sürüme ikinci kez yönlendirme yapma
+    sessionStorage.setItem("top250-guncellendi", m[1]);
+    $("sync").textContent = "● Güncelleniyor…"; $("sync").className = "sync on";
+    location.replace(location.pathname + "?v=" + m[1] + location.hash); // farklı adres = önbellek atlanır
+  } catch (e) { /* çevrimdışıysa sessizce geç */ }
+}
+checkUpdate();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 </script>
 </body>
 </html>
